@@ -1,6 +1,36 @@
 # DataPilot AI
 
-An agentic SQL migration assistant that analyzes legacy SQL, converts it between dialects, validates output against sample data and attempts corrections when validation fails.
+**Agentic SQL migration with executable validation**
+
+[![CI](https://github.com/Sri-teja1/datapilot-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/Sri-teja1/datapilot-ai/actions/workflows/ci.yml)
+
+`Python` · `LangGraph` · `Streamlit` · `Ollama` · `DuckDB`
+
+[Overview](#overview) · [Architecture](#architecture) · [Local setup](#local-setup) · [Verification](#verification)
+
+## Overview
+
+DataPilot AI assists with legacy SQL modernization. It analyzes queries, translates them to a selected target dialect, executes validation against synthetic sample data, and retries corrections when validation fails.
+
+**Status:** Local development; cloud deployment planned.
+
+## Features
+
+- Multi-agent analysis, migration, validation and correction workflow
+- Side-by-side SQL comparison with agent execution history
+- Teradata, Spark SQL and DuckDB dialect support
+- Syntax, result columns, row counts and row-multiset validation
+- Bounded correction loop and a final migration report
+
+## Tech stack
+
+| Layer | Technology |
+| :--- | :--- |
+| Interface | Streamlit |
+| Orchestration | LangGraph, LangChain |
+| Model | Qwen2.5-Coder via Ollama |
+| SQL tools | SQLGlot, DuckDB |
+| Verification | pytest, GitHub Actions |
 
 ## Architecture
 
@@ -8,52 +38,80 @@ An agentic SQL migration assistant that analyzes legacy SQL, converts it between
 flowchart LR
     A[SQL input] --> B[Analysis agent]
     B --> C[Migration agent]
-    C --> D[SQLGlot + DuckDB validation]
+    C --> D[SQLGlot and DuckDB validation]
     D -->|Matches| E[Migration report]
-    D -->|Fails, retries remain| F[Correction agent]
+    D -->|Retries remain| F[Correction agent]
     F --> D
     D -->|Retries exhausted| E
 ```
 
-- **UI:** Streamlit with side-by-side SQL and agent execution history.
-- **Agents:** LangChain, LangGraph and Qwen2.5-Coder through Ollama.
-- **Validation:** SQLGlot translation, DuckDB execution, output-column and row-multiset comparison.
-- **Dialects:** Teradata, Spark SQL, DuckDB.
+## Repository structure
 
-## Run locally
+```text
+datapilot-ai/
+├── agents/        # Analysis, migration, validation, correction
+├── core/          # LLM configuration
+├── models/        # Structured schemas
+├── workflows/     # LangGraph state and orchestration
+├── tools/         # SQL utilities
+├── samples/       # Synthetic data and example SQL
+├── tests/         # Automated validation and workflow tests
+├── app.py         # Streamlit interface
+├── main.py        # CLI entry point
+└── requirements.txt
+```
+
+## Local setup
 
 Requires Python 3.10+ and [Ollama](https://ollama.com/).
 
 ```bash
-python -m venv .venv
+git clone https://github.com/Sri-teja1/datapilot-ai.git
+cd datapilot-ai
+python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 ollama pull qwen2.5-coder:7b
-# In a separate terminal, if Ollama isn't already running:
+```
+
+Start Ollama if it is not already running, then launch the app in another terminal:
+
+```bash
 ollama serve
-# Launch the app:
+# separate terminal: source .venv/bin/activate
 streamlit run app.py
 ```
 
-Open http://localhost:8501. The sample Teradata query is preloaded. Select Spark SQL as the target and run the migration.
+Open http://localhost:8501. Run the preloaded SQL migration from Teradata to Spark SQL, or use the CLI entry point `python main.py`.
 
-Optional configuration: set `OLLAMA_MODEL` and `OLLAMA_BASE_URL` in your environment. Defaults are `qwen2.5-coder:7b` and `http://localhost:11434`.
+## Configuration
 
-Run the terminal workflow with `python main.py`. Check your Ollama connection with `python check_llm.py`.
+| Variable | Default |
+| :--- | :--- |
+| `OLLAMA_MODEL` | `qwen2.5-coder:7b` |
+| `OLLAMA_BASE_URL` | `http://localhost:11434` |
 
-## Tests
+Run `python check_llm.py` to check connectivity to Ollama.
+
+## Verification
 
 ```bash
 pip install pytest
 python -m pytest -q
 ```
 
-The tests exercise query validation and the migration/correction workflow with mocked AI agents, so CI does not need Ollama.
+Checks cover equivalent SQL, different results and unsafe statements, and the correction loop with mocked AI agents. A complete migration using the real model requires Ollama. Review [CI results](https://github.com/Sri-teja1/datapilot-ai/actions).
+
+## Deployment
+
+Planned AWS deployment: containerized application behind HTTPS, with a private Ollama runtime on suitably sized compute or a separately configured hosted model. Authentication, resource limits and cost controls should precede a public demo.
 
 ## Limitations
 
-Only single SELECT queries are accepted for execution. Validation runs on synthetic customer transaction data in an in-memory DuckDB database, not your production system. Matching results on sample data do not prove semantic equivalence for all data. Review generated SQL before using it in production.
+- Only single SELECT queries are accepted for execution.
+- Validation uses synthetic data in an in-memory DuckDB database, not a production database.
+- Matching sample results do not prove semantic equivalence on all datasets. Review generated SQL before production use.
 
 ---
 
-Developed by Sri Teja Kale
+**Developed by Sri Teja Kale** · [Portfolio](https://sri-teja1.github.io/portfolio/) · [LinkedIn](https://www.linkedin.com/in/sritejakale/)
