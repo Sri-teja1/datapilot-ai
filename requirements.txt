@@ -1,0 +1,6 @@
+streamlit>=1.40,<2
+langchain-ollama>=0.3,<2
+langgraph>=0.3,<2
+duckdb>=1.2,<2
+sqlglot>=26,<32
+pydantic>=2.7,<3
